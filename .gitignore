@@ -1,0 +1,10 @@
+# Marktdaten (Lizenz) — data/archiv/ ist explizit versioniert
+data/*
+!data/archiv/
+!data/archiv/**
+# erzeugte Artefakte
+output/
+assets/ci/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
