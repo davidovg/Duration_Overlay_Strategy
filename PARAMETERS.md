@@ -39,8 +39,8 @@ Begrenzte Signale laufen durch `tanh(z)` → (−1, +1).
 | Parameter | Wert | Herleitung |
 |---|---|---|
 | `GR_WINDOW_DAYS` | 63 | ~1 Quartal für realisierte Vol/Korrelation; wie Konstantinov/Fabozzi (2022). |
-| `GR_CENTROID_FACTOR` | 1/3 | **Kein freier Parameter:** Schwerpunkt eines Dreiecks = ⅓ der Ecken-Vektorsumme (Guldin–Pappus). Paper Gl. (2)–(3). |
-| Formel | R = ⅓·√(σᵢ² + σⱼ² + 2ρσᵢσⱼ) | Plus-Vorzeichen (nicht Kosinussatz-Minus): Radius steigt mit Vol **und** Gleichlauf — Stress-Signatur. Paper §3.1. |
+| `GR_CENTROID_FACTOR` | 1/3 | **Kein freier Parameter:** „the gravity point divides m in a relation 2:1" (K/F 2022, §2.3, S. 132; Fig. 4) — Schwerpunktabstand vom Scheitel = 2m/3, mit klassischer Median-Formel ⇒ Faktor ⅓. |
+| Formel | R = ⅓·√(σᵢ² + σⱼ² + 2ρσᵢσⱼ) | **Geschlossene Form der K/F-Konstruktion:** Kosinussatz (K/F Gl. 2–3, S. 129) in die Median-Formel m = ½√(2σᵢ²+2σⱼ²−σᵢⱼ²) eingesetzt, mal ⅔. Das Kosinussatz-Minus wird dabei zum Plus: Radius steigt mit Vol **und** Gleichlauf — Stress-Signatur. **Deklarierte Vereinfachung** gegenüber K/F Gl. (11) (S. 133: G_fx = sin α·2m/3): die Winkelprojektion sin α (für die Guldin-Pappus-Rotationsfläche) entfällt, verwendet wird der reine Scheitel-Schwerpunkt-Abstand; vgl. K/F Fußnote 6 („other, simpler solutions … might exist"). Portfolio-Aggregation: gleichgewichtetes Mittel aller Paare (K/F Gl. 12, S. 135, mit w=1/n). |
 
 ## Faktor LG
 
