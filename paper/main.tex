@@ -1,0 +1,359 @@
+\documentclass[12pt]{article}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{setspace}
+\usepackage{natbib}
+\usepackage[colorlinks=true,citecolor=blue,linkcolor=blue,urlcolor=blue]{hyperref}
+\usepackage{caption}
+\bibliographystyle{apalike}
+\onehalfspacing
+
+\title{The Geometry and Topology of Duration:\\
+Currency-Volatility Gravity, Network Connectedness,\\
+and Risk-Managed Bund Futures Overlays\thanks{Draft prepared for submission to \emph{The Journal of Fixed Income}. All errors are our own.}}
+\author{Boyan Davidov\thanks{Contact: davidovboyan@gmail.com}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent We develop a systematic duration program for the Euro-Bund future built on a two-layer principle: the \emph{topology of the price system prices risk, while non-price ``fuel'' variables price direction}. The first layer applies the geometric representation of currency volatilities of \citet{konstantinov2022geometry} and the network view of cross-asset risk transmission of \citet{konstantinov2023networks} and \citet{konstantinov2025unsupervised}: a gravity-radius factor built from euro-cross implied volatilities forecasts next-month Bund volatility with a Newey--West $t$-statistic near five---on par with the VIX, dominant over realized volatility, and within reach of the Bund's own option-implied volatility, which it proxies from currency-option quotes alone---and network density defines regimes through the Erd\H{o}s--R\'enyi--Bollob\'as connectivity transition, yet neither variable predicts the \emph{direction} of Bund returns. The second layer shows where direction does live: macro-surprise indices, commodity momentum, forward inflation swaps, and money-market-implied policy repricing---the fuel on which rate fires feed---significantly predict Bund returns (up to $-74$bp per standard deviation over 26 weeks, $t=-2.2$), and a fuel sleeve that shorts duration when fuel runs hot turned short in July 2020, six quarters before the 2022 bear market. Combining four nearly orthogonal sleeves---a geometrically risk-scaled structural long, a topology-switched trend/range sleeve in the tradition of \citet{schwager1996technical}, a short-horizon oscillator, and the fuel sleeve---yields a weekly program with a net Sharpe ratio of 0.47 ($t = 2.30$); adding a seven-book volatility-neutral relative-value sleeve lifts the five-sleeve program to 0.66 ($t = 3.13$) with a maximum drawdown of 2.8\% and $+4.4\%$ in calendar 2022, versus 0.05 and $-32\%$ for the passive long. A percolation-state brake on the structural long leaves the Sharpe ratio unchanged while further improving 2022. A graph neural network benchmark finds no additional directional edge.
+\end{abstract}
+
+\vspace{0.5em}
+\noindent\textbf{Keywords:} duration management, Bund futures, network theory, eigenvector centrality, currency volatility, turbulence, Guldin--Pappus theorem, volatility forecasting.
+
+\section{Introduction}\label{sec:intro}
+
+Duration timing is the central active decision in government bond portfolio management, yet most systematic implementations rest on a narrow signal set---momentum, carry, and value---estimated in isolation from the broader cross-asset environment \citep{konstantinov2023qgbpm, ilmanen2011expected}. Two recent research programs suggest that the \emph{structure} of market co-movements carries additional information. First, \citet{konstantinov2022geometry} show that the joint behavior of currency volatilities and correlations can be summarized geometrically: each currency pair defines a triangle in volatility space, and the distance of its centroid from the origin---the \emph{gravity radius} obtained via the Guldin--Pappus theorem---aggregates into an index that behaves like a turbulence measure. Second, a growing literature models markets as networks \citep{diebold2015connectedness, konstantinov2023networks, konstantinov2025networkmodels}, in which centrality identifies the assets through which systemic risk flows and global statistics such as edge density map into regime identification \citep{konstantinov2025unsupervised, konstantinov2020network}.
+
+This paper asks a deliberately narrow question: what information set improves the management of a single instrument, the Euro-Bund future (FGBL)? Our answer separates cleanly into two layers. Across predictive regressions at horizons from one week to six months, neither the gravity radius, nor network density, nor the Bund's eigenvector centrality reliably forecasts the \emph{direction} of Bund returns. What these price-derived state variables forecast, strongly, is \emph{risk}: a one-standard-deviation increase in the gravity radius raises next-month annualized Bund volatility by 0.65 percentage points (Newey--West $t = 4.9$), on par with the VIX and, crucially, incremental to the Bund's own realized volatility in joint regressions, where the geometric factor dominates both network density and the realized-volatility control. Sorting weeks into gravity-radius quintiles spreads subsequent Bund volatility from 4.8\% to 7.1\% annualized.
+
+Direction lives elsewhere---outside the price system. Daily macro-surprise indices, commodity momentum, forward inflation swaps, and the repricing of money-market futures are the \emph{fuel} on which rate fires feed, and they carry statistically significant directional information: euro-area macro surprises predict Bund returns at $-74$bp per standard deviation over 26 weeks ($t=-2.21$), and the hike expectations embedded in Euribor futures are significant at every horizon we examine. A fuel sleeve that shorts duration when this composite runs hot earns a Sharpe ratio of 0.44 standalone ($t=1.9$) and---most tellingly---moved short in July 2020, six quarters before the 2022 bear market began, while every price-trend rule still read a bull market. In the forest-fire language of percolation theory \citep{barabasi2016network}, the price network measures the density of the forest; the fuel variables measure how dry it is. Both matter, and they matter for different decisions.
+
+The complete program stacks four nearly orthogonal sleeves (pairwise return correlations below 0.25): a structural long scaled down by the geometric-topological risk state; a directional sleeve that switches between Schwager-style trend rules and range tools (carry plus a four-week oscillator) according to whether network density is above or below its rolling norm---operationalizing the trend-versus-range regime problem with topology; the oscillator itself; and the fuel sleeve. Net of costs, the equal-weight program earns a Sharpe ratio of 0.47 with a Newey--West $t$-statistic of 2.30---statistically significant at the 5\% level over the 2007--2026 sample---a maximum drawdown of 4.0\%, weekly turnover of 0.12 duration units, and robustness to five-fold higher transaction costs. A tilted variant is positive in every stress episode in the sample, including calendar-year 2022; augmented with a seven-book relative-value sleeve and a percolation brake on the structural long (Section~\ref{sec:pf5}), the five-sleeve program reaches a Sharpe ratio of 0.66 ($t=3.13$). As an ``AI'' benchmark, a walk-forward graph convolutional forecaster \citep{kipf2017semi} built on the same weekly networks earns no directional edge, corroborating the two-layer interpretation.
+
+Our contribution is fourfold. First, we provide the first euro-centric implementation of the gravity-radius factor using implied rather than realized currency volatilities and validate its turbulence properties (correlation of 0.73 with VSTOXX; peak readings in January 2009). Second, we document a new cross-market result: an FX-options-derived geometric factor forecasts government bond futures volatility beyond the bond's own history---evidence of risk transmission from currency space to duration space consistent with the network view of \citet{konstantinov2023networks}. Third, we show that directional predictability for Bund futures resides in non-price fuel variables rather than in the price system---a finding with a natural percolation-theory interpretation and direct portfolio value. Fourth, we assemble these elements into an implementable weekly program whose significance rests on the diversification of failure modes across sleeves, and we report the directional nulls of the price-based state variables alongside, so the reader can see exactly where information does and does not reside.
+
+\section{Related Literature}\label{sec:lit}
+
+Our work builds directly on the research agenda of Konstantinov and co-authors. \citet{konstantinov2022geometry} introduce the geometric representation of currency volatilities and the gravity-radius factor, explicitly positioning it as a risk indicator for portfolio and risk managers. \citet{konstantinov2023networks} provide a comprehensive treatment of financial networks in portfolio management; \citet{konstantinov2025networkmodels} extend the toolkit in book-length form, and \citet{konstantinov2025unsupervised} survey network theory as unsupervised learning for asset management, including centrality-based allocation and network-density regime signals. \citet{konstantinov2020network} apply networks and machine learning to factor and asset allocation, and \citet{konstantinov2022embonds} studies currency impact in bond portfolios. On the fixed-income side, \citet{konstantinov2023qgbpm} develop quantitative global bond portfolio management, including duration timing.
+
+The mathematical foundations of our state variables predate their financial application by decades. The random-graph program of \citet{erdos1960evolution}, made rigorous and systematic by \citet{bollobas2001random}, established the sharp connectivity thresholds at which a graph abruptly forms a giant connected component once its average degree crosses unity; this phase transition is precisely the phenomenon that makes network \emph{density} informative as a regime variable, as \citet{konstantinov2025unsupervised} note when they observe that a market network ``begins to form a connected component'' beyond a critical average degree. Spectral notions such as eigenvector centrality rest on the algebraic graph theory expounded in \citet{bollobas1998modern}, and standard definitions and matrix representations follow \citet{gross2019graph}. Even the scale-free degree distributions frequently invoked for financial networks were first \emph{proved}---rather than simulated---by \citet{bollobas2001scalefree} for the preferential-attachment model. We make this lineage explicit because our empirical design trades directly on it: the density signal exploits a random-graph phase transition, and the centrality signal exploits spectral structure.
+
+The turbulence literature begins with \citet{chow1999optimal} and \citet{kritzman2010skulls}, who define turbulence via the Mahalanobis distance of returns and advocate its use for exposure scaling rather than market timing---a prescription our results support in the duration context. The gravity radius differs in construction and information content: it is built from volatilities and correlations directly (not returns), reacts to \emph{joint} volatility-and-correlation shifts, and, as we show, is nearly orthogonal to Mahalanobis turbulence in currency space (correlation 0.15). Network approaches to systemic risk measurement trace to \citet{billio2012econometric} and \citet{diebold2015connectedness}; portfolio applications include \citet{peralta2016network}, \citet{zareei2019network}, \citet{raffinot2018hierarchical}, and \citet{ciciretti2024network}. Volatility-managed portfolios are analyzed by \citet{moreira2017volatility}; duration timing and bond risk premia are surveyed in \citet{ilmanen2011expected}; time-series momentum in futures is documented by \citet{moskowitz2012time}, and carry across asset classes by \citet{koijen2018carry}.
+
+\section{Methodology}\label{sec:method}
+
+\subsection{The Gravity-Radius Factor}\label{sec:gravity}
+
+Following \citet{konstantinov2022geometry}, consider two currencies $i$ and $j$ measured against a common base (here the euro), with volatilities $\sigma_i$ and $\sigma_j$ and return correlation $\rho_{ij}$. The two volatility vectors span an angle $\theta_{ij}$ with $\cos\theta_{ij}=\rho_{ij}$, and the volatility of the cross rate follows the law of cosines:
+\begin{equation}
+\sigma_{ij}^2 \;=\; \sigma_i^2 + \sigma_j^2 - 2\rho_{ij}\,\sigma_i\sigma_j .
+\label{eq:cosines}
+\end{equation}
+Each pair therefore defines a triangle in Euclidean volatility space with vertices at the origin, $P_i=(\sigma_i,0)$, and $P_j=(\sigma_j\cos\theta_{ij}, \sigma_j\sin\theta_{ij})$. The Guldin--Pappus theorem states that the volume generated by rotating a plane figure about an external axis equals the product of its area and the circumference traveled by its centroid, $V = 2\pi R_g A$, so the \emph{gravity radius} $R_g$---the distance of the centroid from the axis of rotation through the base-currency origin---summarizes the figure's position in volatility space. For the triangle above, the centroid is
+\begin{equation}
+C_{ij} = \tfrac{1}{3}\left(\sigma_i + \sigma_j\rho_{ij},\; \sigma_j\sqrt{1-\rho_{ij}^2}\right),
+\end{equation}
+and its distance from the origin is
+\begin{equation}
+R_{ij} \;=\; \frac{1}{3}\sqrt{\sigma_i^2 + \sigma_j^2 + 2\rho_{ij}\,\sigma_i\sigma_j}.
+\label{eq:gravity}
+\end{equation}
+Equation~\eqref{eq:gravity} is increasing in both volatilities \emph{and} in correlation: the gravity radius is largest precisely when volatilities spike and currencies co-move---the signature of systemic stress. Note the sign flip relative to \eqref{eq:cosines}: whereas the cross-rate volatility falls as correlation rises, the centroid distance rises, which is what endows the aggregate factor with turbulence-like behavior. The portfolio-level factor is the equal-weighted average over all pairs,
+\begin{equation}
+GR_t \;=\; \binom{N}{2}^{-1}\sum_{i<j} R_{ij,t}.
+\label{eq:grindex}
+\end{equation}
+Our baseline implementation uses three-month at-the-money implied volatilities of six euro crosses (EURUSD, EURJPY, EURGBP, EURCHF, EURSEK, EURNOK) with correlations estimated from 63-day rolling windows of daily log returns; a fully realized-volatility version over eight crosses (adding EURAUD and EURCAD) is used for robustness and correlates 0.90 with the implied version.
+
+\subsection{Cross-Asset Networks and Topological State Variables}\label{sec:network}
+
+Following \citet{konstantinov2025unsupervised} and \citet{konstantinov2023networks}, we model the cross-asset environment as a sequence of weighted, undirected correlation networks. Nodes comprise benchmark government bond returns (Germany 2y/10y/30y and the 10-year benchmarks of the US, UK, Japan, Italy, France, Spain, and Switzerland), eight euro currency crosses, three equity indices (S\&P~500, DAX, EURO STOXX 50), and two implied-volatility indices (VIX, VSTOXX). For each week $t$ we compute the correlation matrix $\Omega_t$ of daily returns over a trailing 126-day window, map it to an adjacency matrix
+\begin{equation}
+a_{ij,t} = |\rho_{ij,t}| \cdot \mathbf{1}\{|\rho_{ij,t}| \ge \bar\rho\}, \qquad a_{ii,t}=0,
+\end{equation}
+with threshold $\bar\rho=0.3$, and extract two state variables. The first is \emph{network density},
+\begin{equation}
+\varsigma_t = \frac{m_t}{n_t(n_t-1)/2},
+\end{equation}
+the share of realized links among possible links---a gauge of system-wide connectedness \citep{konstantinov2025unsupervised}. Random-graph theory gives this statistic a structural interpretation: in the Erd\H{o}s--R\'enyi--Bollob\'as framework, a graph whose mean degree crosses one undergoes a phase transition in which a giant connected component emerges \citep{erdos1960evolution, bollobas2001random}. Applied to a thresholded correlation network, rising density therefore does not merely indicate ``higher average correlation''; it marks the point at which locally correlated clusters merge into a single system-wide risk-transmission component. The second state variable is the Bund node's \emph{eigenvector centrality} $x_{DE,t}$, defined by $\mathbf{A}_t x_t = \lambda_{\max} x_t$, which measures whether German duration currently sits at the core or the periphery of the global risk-transmission network \citep{konstantinov2023networks}.
+
+\subsection{Signals and Portfolio Construction}\label{sec:signals}
+
+The overlay trades the front Bund future weekly (Friday close signals, positions held the following week, one-week execution lag). All conditioning variables are converted to $z$-scores against rolling three-year windows, so no full-sample information enters the signals. The \emph{directional} layer combines 52-week futures momentum \citep{moskowitz2012time} and a carry proxy (the German 10-year--Euribor slope; because $z$-scores are invariant to level shifts, the slope is reconstructed from futures-implied yield changes without loss). The \emph{risk} layer scales positions by
+\begin{equation}
+s_t \;=\; \sqrt{s^{GR}_t \, s^{\varsigma}_t}, \qquad
+s^{f}_t = \min\!\left(1, \frac{1}{1 + \max(z^f_t, 0)}\right) \in [1/3, 1],
+\label{eq:scaling}
+\end{equation}
+so exposure is reduced---never levered up---when the gravity radius or network density is above its rolling norm. Positions are capped at one unit of 10-year duration and charged 1\,bp of notional per unit turnover; the Bund future is among the cheapest instruments in the world to trade, and results are insensitive to costs up to 5\,bp given annual turnover below 0.1 units per week.
+
+\subsection{Extending the Overlay to Negative Duration: A Technical Trend Layer}\label{sec:trend}
+
+The scaling rule~\eqref{eq:scaling} reduces exposure but never reverses it: it is a risk overlay for portfolios with a structural duration allocation, and by construction it cannot profit from a bond bear market. To give the overlay a genuine short capability we add a technical trend layer in the tradition of \citet{schwager1996technical}, whose central prescription for futures markets is symmetric trend-following with mechanical rules. We implement three classic rules on the FGBL continuous contract: a dual moving-average crossover (long when the 10-week average is above the 40-week average, short otherwise---the smoothed variant \citet{schwager1996technical} favors over raw price-versus-average rules precisely because it filters whipsaws); a 20-week Donchian channel rule (long after a new 20-week high, short after a new 20-week low, holding the last breakout direction); and the sign of the trailing 52-week return \citep{moskowitz2012time}. The \emph{trend ensemble} is the equal-weighted average of the three signals and ranges over $[-1, 1]$---fully short duration when all three rules agree. The complete program combines the two layers,
+\begin{equation}
+w_t \;=\; \tfrac{1}{2}\, s_t \;+\; \tfrac{1}{2}\, \text{sign}\!\left(\Delta_{52} \ln P_t\right),
+\label{eq:combined}
+\end{equation}
+holding a geometrically risk-scaled structural long and letting the trend component take the book to net negative duration in sustained bear markets.
+
+\subsection{The Fuel Layer: Non-Price Directional Variables}\label{sec:fuel}
+
+Percolation theory separates the structure of the medium from the combustibility of its elements \citep{barabasi2016network}. Our price-based state variables describe the former; the fuel layer describes the latter. We assemble four daily-frequency, non-price variable families: (i) the Citigroup Economic Surprise indices for the euro area and the United States, which aggregate employment, output, and inflation releases relative to consensus and are available daily since 2004---macro data in the form best suited to a weekly strategy, timestamped and lag-free; (ii) 13-week commodity momentum (Refinitiv/CoreCommodity CRB index); (iii) 13-week changes in 5-year/5-year forward inflation swaps for the euro area and the US (available from December 2012; the commodity leg proxies before then); and (iv) policy repricing from Euribor futures---the 13-week change in the one-year-forward implied rate and the spread between front and one-year contracts (expected hikes over the coming year). Each variable is $z$-scored on a rolling three-year window, passed through $\tanh$, and averaged into a fuel score $\Phi_t \in [-1,1]$; the fuel sleeve holds $-\Phi_t$ units of duration: short when fuel is hot, long when fuel is cold.
+
+\subsection{From Graph Statistics to Graph Learning: A GNN Benchmark}\label{sec:gnn}
+
+Our core signals are deliberately interpretable graph \emph{statistics}. As a benchmark for whether richer topological information is exploitable, we also estimate a graph-learning forecaster in the spirit of the trading graph neural networks discussed by \citet{konstantinov2025unsupervised} and \citet{wu2025trading}: a graph convolutional network \citep{kipf2017semi} applied to each weekly network snapshot, with node features (13- and 4-week momentum and 13-week volatility of each asset) propagated over the correlation-weighted adjacency, $\mathbf{Z} = \hat{\mathbf{A}}\mathbf{X}$, and a walk-forward ridge head on the Bund node's embedding predicting its next-week return. Graph convolution acts as a topology-aware smoother: the Bund forecast inherits information from whichever assets the market currently ties it to. Given roughly one thousand weekly observations we restrict the architecture to a single convolution and report it as a benchmark; temporal extensions such as EvolveGCN \citep{pareja2020evolvegcn} are left for richer datasets.
+
+\section{Data}\label{sec:data}
+
+All market data are daily Refinitiv (LSEG) series from January 2004 through July 2026: the FGBL continuous front contract; benchmark government bond prices for the network nodes; euro-cross spot rates and three-month at-the-money implied volatilities; the S\&P~500, DAX, and EURO STOXX 50; VIX and VSTOXX; and three-month Euribor. The evaluation sample begins in January 2007, giving the rolling windows a three-year burn-in; it spans the global financial crisis, the euro sovereign crisis, the 2015 Bund tantrum, the COVID shock, the 2022 hiking cycle, and the 2024--2026 normalization ($N = 1{,}021$ weeks). Continuous-contract returns embed quarterly roll effects; roll-date artifacts are excluded from the yield-change reconstruction (daily moves exceeding 25\,bp) and benchmark-switch jumps from node returns (daily moves beyond $\pm 3\%$).
+
+The fuel layer adds daily Citi Economic Surprise indices (2004--2026), the CRB commodity index and gold, EUR and USD 5y5y forward inflation swaps (2012--2026), and 3-month Euribor futures (front and one-year contracts, 2004--2026), all from Refinitiv.
+
+\section{Empirical Results}\label{sec:results}
+
+\subsection{Properties of the State Variables}
+
+Figure~\ref{fig:gr} plots the implied-volatility gravity radius against the VSTOXX. The factor behaves exactly as \citet{konstantinov2022geometry} describe for the dollar-based universe: it is moderately correlated with equity implied volatility (0.73 with VSTOXX, 0.63 with VIX), spikes in every major stress episode, and records its historical maximum in January 2009. It is nearly orthogonal to Mahalanobis turbulence computed from the same currency returns (0.15), confirming that the geometric construction extracts different information than the classic distance measure. The implied and realized versions correlate 0.90, so data availability is not a constraint on the method. Figure~\ref{fig:network} plots the two topological state variables. Network density moves in pronounced regimes, consistent with the connectivity phase transition discussed in Section~\ref{sec:network}. The Bund's eigenvector centrality trends higher after 2016 and is \emph{negatively} correlated with the gravity radius ($-0.54$): in calm, policy-anchored regimes the Bund sits near the core of a tightly coupled rates-FX system, whereas in turbulent regimes dominated by equity-FX stress it is displaced toward the periphery.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/fig1_gr.pdf}
+\caption{\textbf{The euro gravity-radius factor.} Equal-weighted gravity radius across fifteen euro-cross pairs computed from 3-month ATM implied volatilities and 63-day rolling correlations (blue), against the VSTOXX index scaled by 10 (gray). Vertical bands mark, in order, the global financial crisis, the euro sovereign crisis, the 2015 Bund tantrum, the COVID shock, and the 2022 hiking cycle. Weekly data, 2007--2026.}
+\label{fig:gr}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/fig2_network.pdf}
+\caption{\textbf{Topological state variables.} Top: edge density of the 23-node cross-asset correlation network ($|\rho| \ge 0.3$, 126-day windows). Bottom: eigenvector centrality of the Bund node. Dashed lines are sample medians. Weekly data, 2007--2026.}
+\label{fig:network}
+\end{figure}
+
+\subsection{Direction: A Robust Null}
+
+Table~\ref{tab:direction} reports Newey--West predictive regressions of cumulative Bund futures returns at horizons of 1, 4, 13, and 26 weeks on the lagged signal $z$-scores. No coefficient at any horizon reaches the 5\% level. The point estimates are informative nonetheless: all three state variables carry \emph{negative} signs at most horizons---weeks of elevated turbulence or connectedness are followed by duration give-back, not flight-to-quality follow-through, reflecting the payback pattern after contemporaneous stress rallies and the prominence of inflation-driven episodes (2022) in which bonds sold off jointly with risk assets. Network density comes closest to significance at the 26-week horizon ($-76$\,bp per standard deviation, $t=-1.87$), pointing in the same direction as the risk results below: dense networks are states in which duration exposure should be lower, not higher.
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{Directional predictive regressions.} Slope coefficients (in basis points of cumulative FGBL return per standard deviation of the signal) from regressions $\sum_{k=1}^{h} r_{t+k} = a + b\, z_t + \varepsilon$, with Newey--West $t$-statistics (lag $= \max(4, h)$) in parentheses. Weekly data, 2007--2026.}
+\label{tab:direction}
+\begin{tabular}{lrrrr}
+\toprule
+Signal & $h{=}1$w & $h{=}4$w & $h{=}13$w & $h{=}26$w \\
+\midrule
+Momentum (52w)   & 0.5 (0.15)    & 4.9 (0.49)    & 20.2 (0.75)   & 44.2 (0.79) \\
+Carry (slope)    & $-0.1$ ($-0.03$) & $-1.8$ ($-0.25$) & $-18.0$ ($-0.90$) & $-50.9$ ($-1.09$) \\
+Gravity radius   & $-0.9$ ($-0.35$) & $-3.4$ ($-0.34$) & $-13.2$ ($-0.47$) & $-37.5$ ($-0.97$) \\
+Network density  & $-2.5$ ($-1.18$) & $-10.2$ ($-1.39$) & $-30.2$ ($-1.48$) & $-76.2$ ($-1.87$) \\
+Bund centrality  & $-1.6$ ($-0.77$) & 1.3 (0.19)    & $-6.2$ ($-0.36$)  & $-2.8$ ($-0.08$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Risk: Where the Information Lives}
+
+Table~\ref{tab:vol} turns to volatility. A one-standard-deviation increase in the gravity radius raises next-month annualized Bund futures volatility by 0.65 percentage points ($t = 4.94$, $R^2 = 7.3\%$)---explanatory power on par with the VIX ($t=4.92$, $R^2=6.2\%$) from a factor built entirely in currency space. Network density also forecasts Bund volatility ($t=2.77$); Bund centrality does not. The joint regression is the key result: controlling simultaneously for network density and the Bund's own trailing eight-week realized volatility, the gravity radius remains highly significant ($t=3.62$) while density is subsumed ($t=0.90$) and the realized-volatility control retains only modest power ($t=2.23$). The geometric factor is not a repackaging of information already in bond prices; it transmits forward-looking option-implied information from the currency market into duration space. A sterner test uses the Bund's own option market. When the 3-month at-the-money implied volatility of RX options (available from Bloomberg back to 2004) enters the race, it is the strongest univariate forecaster of next-month Bund volatility (0.95 vol points per standard deviation, $t=6.87$, against 0.64 and $t=4.66$ for the gravity radius and 0.70 and $t=4.12$ for the MOVE), and in a joint regression it subsumes the gravity radius entirely ($t_{IV}=4.02$, $t_{GR}=-0.21$). We report this deliberately: the geometric factor is best understood as a high-quality \emph{proxy} for rates-market implied volatility assembled from liquid currency-option quotes---near-equal in univariate power, available where bond-option data are not---rather than as information the bond option market lacks. Notably, the ranking reverses for the portfolio decision itself: scaling the structural long by the geometric-topological state produces a higher Sharpe ratio and shallower drawdown (0.18, $-18.5\%$) than scaling by the Bund's implied volatility (0.14, $-20.3\%$), with the two-signal blend achieving the shallowest drawdown ($-17.4\%$); forecasting variance and timing exposure are different tasks, and the geometry captures the return asymmetry of risk-off states, not only their variance. Figure~\ref{fig:quintiles} shows the economic magnitude: sorting weeks into gravity-radius quintiles spreads subsequent four-week Bund volatility from 4.8\% annualized in the calmest quintile to 7.1\% in the most turbulent, rising monotonically from the second quintile on.
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{Volatility-forecast regressions.} Dependent variable: realized volatility of weekly FGBL returns over the following four weeks (annualized, percentage points). Univariate rows regress on a single lagged $z$-scored state variable; the joint specification includes the gravity radius, network density, and the Bund's trailing 8-week realized volatility together. Newey--West $t$-statistics (8 lags). Weekly data, 2007--2026.}
+\label{tab:vol}
+\begin{tabular}{lccc}
+\toprule
+ & $\beta$ (vol pts / s.d.) & $t_{NW}$ & $R^2$ \\
+\midrule
+\emph{Univariate} & & & \\
+\quad Gravity radius   & 0.65 & 4.94 & 7.3\% \\
+\quad Network density  & 0.38 & 2.77 & 2.5\% \\
+\quad Bund centrality  & $-0.02$ & $-0.16$ & 0.0\% \\
+\quad VIX (level)      & 0.09 & 4.92 & 6.2\% \\
+\midrule
+\emph{Joint} & & & \\
+\quad Gravity radius   & 0.48 & 3.62 & \\
+\quad Network density  & 0.10 & 0.90 & \\
+\quad Realized vol (8w) & 0.17 & 2.23 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{figs/fig3_quintiles.pdf}
+\caption{\textbf{Gravity-radius quintiles and subsequent Bund volatility.} Average annualized volatility of weekly FGBL returns over the four weeks following each gravity-radius quintile assignment; whiskers are 95\% confidence intervals. Weekly data, 2007--2026.}
+\label{fig:quintiles}
+\end{figure}
+
+\subsection{The Risk-Managed Duration Overlay}
+
+Table~\ref{tab:backtest} reports net-of-cost performance. The passive long Bund position earns a Sharpe ratio of 0.05 over the sample with a 32.1\% maximum drawdown---two decades that include both the greatest bond bull market and the 2022 collapse. Scaling that position by the geometric-topological rule~\eqref{eq:scaling} raises the Sharpe ratio to 0.18, cuts volatility from 6.6\% to 5.0\%, and nearly halves the maximum drawdown to 18.5\%, with weekly turnover of 0.02 duration units. The conventional inverse-realized-volatility rule, given the same information lag and cost assumptions, achieves almost nothing (Sharpe 0.06): as the joint regressions anticipate, trailing realized volatility is too slow and too thin an information set for Bund risk. The geometric rule outperforms it by 47\,bp per year ($t = 1.35$)---economically meaningful for a scaling overlay whose information cost is a handful of FX option quotes, though statistical significance at conventional levels would require a longer sample. Figure~\ref{fig:performance} shows where the value accrues: the geometric scale is nearly flat through the 2008--2020 bull market (tracking the long position when calm prevails) and steps aside during 2022, when the gravity radius and network density were persistently elevated. The directional layer, consistent with Table~\ref{tab:direction}, adds little on its own (Sharpe $-0.06$); its geo-scaled combination with a structural long achieves the smallest drawdown of any specification (9.3\%) at a near-zero Sharpe, and the walk-forward GCN benchmark likewise finds no direction (Sharpe $-0.08$). Subperiod results (Table~\ref{tab:subperiods}) confirm the mechanism: geometric scaling gives up essentially nothing in the calm subperiods and earns its keep in 2020--2022, where the long position's Sharpe of $-1.03$ improves to $-0.68$.
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{Bund futures overlay performance, 2007--2026.} Weekly rebalancing, one-week execution lag, 1\,bp transaction cost per unit turnover. GEO-scale is the geometric-topological rule of eq.~\eqref{eq:scaling}; INVVOL scales by trailing 8-week inverse realized volatility with the same bounds; ACTIVE is $0.6\tanh(z^{mom52}) + 0.4\tanh(z^{carry})$. $t_{NW}$ is the Newey--West $t$-statistic of the mean weekly return (4 lags).}
+\label{tab:backtest}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & Ann.\ ret & Ann.\ vol & Sharpe & Max DD & $t_{NW}$ & Turnover \\
+\midrule
+Long-only              & 0.36\% & 6.58\% & 0.05 & $-32.1\%$ & 0.25 & --- \\
+Long $\times$ GEO-scale & 0.90\% & 5.03\% & \textbf{0.18} & $-18.5\%$ & 0.82 & 0.02 \\
+Long $\times$ INVVOL    & 0.30\% & 5.20\% & 0.06 & $-22.9\%$ & 0.27 & 0.04 \\
+Active (mom + carry)   & $-0.22\%$ & 3.50\% & $-0.06$ & $-17.1\%$ & $-0.30$ & 0.06 \\
+Active $\times$ GEO-scale & $-0.48\%$ & 2.76\% & $-0.18$ & $-14.7\%$ & $-0.82$ & 0.05 \\
+Active + Long $\times$ GEO & 0.08\% & 2.97\% & 0.03 & $-9.3\%$ & 0.13 & 0.05 \\
+GCN benchmark          & $-0.30\%$ & 3.77\% & $-0.08$ & $-17.0\%$ & $-0.27$ & 0.26 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{Subperiod Sharpe ratios.}}
+\label{tab:subperiods}
+\begin{tabular}{lrrrr}
+\toprule
+ & 2007--12 & 2013--19 & 2020--22 & 2023--26 \\
+\midrule
+Long-only               & 0.56 & 0.43 & $-1.03$ & $-0.27$ \\
+Long $\times$ GEO-scale & 0.55 & 0.47 & $-0.68$ & $-0.30$ \\
+Long $\times$ INVVOL    & 0.41 & 0.38 & $-0.73$ & $-0.40$ \\
+Active (mom + carry)    & $-0.33$ & $-0.23$ & 1.14 & $-0.41$ \\
+Active + Long $\times$ GEO & 0.15 & 0.29 & 0.53 & $-0.50$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/fig4_performance.pdf}
+\caption{\textbf{Risk-managed duration.} Cumulative net returns (top) and drawdowns (bottom) of the passive long Bund futures position, the inverse-realized-volatility-scaled position, and the geometric-topological scaled position. Weekly data, net of 1\,bp costs, 2007--2026.}
+\label{fig:performance}
+\end{figure}
+
+\subsection{Going Short: The Trend Layer and Crisis Episodes}
+
+Table~\ref{tab:trend} evaluates the technical trend layer of Section~\ref{sec:trend} and its combination with the geometric risk scale, with three defining stress episodes broken out: the 2022 hiking cycle, the March 2025 German fiscal-regime shock (the largest single-week Bund decline in the recent sample, $-4.6\%$), and the September 2025--June 2026 bear phase. The 2022 episode is the trend layer's showcase: all three rules were short duration for essentially the entire calendar year, returning $+28\%$ against $-23.1\%$ for the passive long---precisely the negative-duration capability a pure risk-scaling overlay lacks. The choice of rule matters greatly for the cost of that capability. A raw price-versus-40-week-average rule loses money over the full sample ($-0.19$ Sharpe, 0.23 weekly turnover) to whipsaws in range-bound years; the smoothed 10/40 crossover cuts turnover to 0.07 and restores a positive Sharpe (0.09), vindicating Schwager's preference for crossovers. The March 2025 gap event illustrates the residual fragility: the faster rules (TSMOM), having flipped long during the early-2025 rally, were caught by the one-week repricing ($-7.5\%$), while the slower crossover happened to still be short ($+1.6\%$)---an outcome that reflects the luck of the trend clock, not a reliable defense. Sustained bear markets are trend's home turf; discontinuous repricings are nobody's.
+
+The combined program~\eqref{eq:combined} balances these forces: a net Sharpe ratio of 0.20 with a maximum drawdown of only $9.0\%$---less than a third of the passive long's---a positive 2022 ($+4.0\%$), and weekly turnover of 0.08 duration units. A more aggressive variant that keeps the geo-scaled long in uptrends but moves to a net $-0.5$ duration short whenever the 52-week trend is negative earns the same Sharpe with $+13.4\%$ in 2022. Neither variant escapes the March 2025 gap---an honest reminder that overlays built on weekly conditioning information manage \emph{regimes}, not \emph{surprises}.
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{Technical trend layer and combined programs, 2007--2026.} Weekly, net of 1\,bp costs. Episode columns are total returns over the 2022 calendar year, the German fiscal-regime shock (Feb 21--Apr 4, 2025), and the September 2025--June 2026 bear phase. MA crossover = 10-week vs.\ 40-week moving-average crossover; Donchian = 20-week channel breakout; TSMOM = sign of 52-week return; the ensemble is their equal-weighted average. ``Combined'' is eq.~\ref{eq:combined}; ``with trend shorts'' holds the geo-scaled long in uptrends and a net $-0.5$ duration position in downtrends.}
+\label{tab:trend}
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & Ann.\ ret & Sharpe & Max DD & Turn. & 2022 & Mar-25 & 25--26 bear \\
+\midrule
+Long-only            & 0.36\%  & 0.05    & $-32.1\%$ & ---  & $-23.1\%$ & $-1.8\%$ & $-1.7\%$ \\
+MA crossover (10/40w) & 0.57\% & 0.09    & $-21.2\%$ & 0.07 & $+27.9\%$ & $+1.6\%$ & $+1.6\%$ \\
+Donchian (20w)       & 0.27\%  & 0.04    & $-27.8\%$ & 0.06 & $+28.2\%$ & $+1.6\%$ & $-5.5\%$ \\
+TSMOM (52w)          & 1.33\%  & 0.20    & $-16.2\%$ & 0.14 & $+28.2\%$ & $-7.5\%$ & $-2.3\%$ \\
+Trend ensemble       & 0.73\%  & 0.13    & $-17.9\%$ & 0.09 & $+28.1\%$ & $-1.5\%$ & $-2.1\%$ \\
+Combined (eq.~\ref{eq:combined}) & 0.86\% & \textbf{0.20} & $\mathbf{-9.0\%}$ & 0.08 & $+4.0\%$ & $-4.7\%$ & $-1.9\%$ \\
+\quad with trend shorts & 0.95\% & 0.20 & $-12.4\%$ & 0.10 & $+13.4\%$ & $-6.1\%$ & $-2.1\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The Fuel Layer: Where Direction Lives}\label{sec:fuelresults}
+
+Table~\ref{tab:fuel} repeats the directional predictive regressions of Table~\ref{tab:direction} for the fuel variables---and the contrast is stark. Euro-area macro surprises are significant from the 13-week horizon onward, reaching $-74$bp per standard deviation at 26 weeks ($t=-2.21$); the hike expectations embedded in the Euribor futures curve are significant at essentially every horizon; commodity momentum is significant at short horizons ($t=-2.47$ at four weeks). All coefficients carry the theoretically expected negative sign: hot fuel precedes falling Bund prices, i.e., rising yields. The euro-area 5y5y inflation swap carries the right sign throughout but, on its shorter sample, does not reach significance; its US counterpart is noise. Direction, absent from every price-derived state variable in Table~\ref{tab:direction}, is present in the non-price fuel set.
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{Fuel-variable directional regressions.} Slope coefficients (bp of cumulative FGBL return per standard deviation) with Newey--West $t$-statistics in parentheses, as in Table~\ref{tab:direction}. CESI EUR = Citi Economic Surprise index (euro area); CRB mom = 13-week commodity-index momentum; 5y5y EUR = 13-week change in the euro 5y5y forward inflation swap (from 2012); policy mom = 13-week change in the 1-year-forward Euribor-implied rate; hike exp.\ = front-minus-1y Euribor futures spread. Weekly, 2007--2026.}
+\label{tab:fuel}
+\begin{tabular}{lrrrr}
+\toprule
+ & $h{=}1$w & $h{=}4$w & $h{=}13$w & $h{=}26$w \\
+\midrule
+CESI EUR       & $-3$ ($-1.57$) & $-12$ ($-1.77$) & $-44$ ($-2.13$) & $-74$ ($-2.21$) \\
+CRB momentum   & $-5$ ($-2.02$) & $-19$ ($-2.47$) & $-35$ ($-1.48$) & $-31$ ($-1.08$) \\
+5y5y EUR       & $-3$ ($-1.14$) & $-10$ ($-1.11$) & $-20$ ($-0.79$) & $-49$ ($-1.30$) \\
+5y5y USD       & $-0$ ($-0.05$) & $5$ ($0.50$)    & $38$ ($1.44$)   & $-4$ ($-0.11$) \\
+Policy momentum & $-5$ ($-1.67$) & $-18$ ($-1.73$) & $-34$ ($-1.40$) & $-45$ ($-0.88$) \\
+Hike expectations & $-6$ ($-2.04$) & $-20$ ($-2.00$) & $-50$ ($-2.15$) & $-86$ ($-1.79$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The fuel sleeve ($-\Phi_t$ units of duration) earns 1.32\% per year at 3.0\% volatility---a Sharpe ratio of 0.44 ($t=1.91$)---with a maximum drawdown of 7.3\% and positive Sharpe in three of four subperiods (0.73, 0.35, 0.58, $-0.16$). It returned $+8.7\%$ in calendar 2022 and $+1.2\%$ in the 2025--26 bear phase. Its most valuable property, however, is timing: the sleeve's position crossed into a meaningful short on July 17, 2020---six quarters before the 2022 bear market began---because commodity momentum, inflation expectations, and policy repricing were already running while every price-based trend rule still registered a bull market (Figure~\ref{fig:signals}). The fuel dries before the forest burns.
+
+\subsection{A Percolation Map for Rising Rates}\label{sec:percolation}
+
+The forest-fire model of percolation theory (\citealp{barabasi2016network}, Box 8.1) gives the network state variables an operational reading: correlations are trees, a shock is a spark, and whether the spark burns one grove or the forest depends on whether the network is above its connectivity threshold. Two statistics summarize the weekly state. The Molloy--Reed ratio $\kappa = \langle k^2\rangle / \langle k \rangle$ exceeds its critical value of 2 in 97\% of sample weeks---financial networks, like most real networks, are essentially always supercritical---so the discriminating quantities are the \emph{giant-component share} $S$ (the fraction of assets in the largest connected component) and whether the Bund itself belongs to it (it does in only 20\% of weeks). Both matter for rising-rates risk: $S$ predicts cumulative 26-week Bund returns at $-428$bp per unit ($t=-1.76$), and following ``percolated'' weeks ($\kappa > 2$ and $S$ above its median) the Bund returns $+28$bp over the next 26 weeks against $+71$bp after fragmented weeks. A percolated map is a map tilted toward rising yields---the topological complement of the fuel layer's combustibility reading. Figure~\ref{fig:percolation} shows the map at the sample's end alongside the history of $S$: as of July 2026 the network is strongly percolated ($\kappa = 13.4$, $S = 87\%$) with the Bund inside the giant component, consistent with the grinding rise in yields over 2025--26.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/fig8_percolation.pdf}
+\caption{\textbf{The percolation map.} Top: the cross-asset correlation network at the end of the sample (126-day window, $|\rho| \ge 0.3$); node size is eigenvector centrality, color is asset class, and a bold outline marks membership in the giant connected component. Bottom: weekly giant-component share $S$ with its median (dashed); orange ticks mark percolated weeks ($\kappa>2$, $S$ above median). Weekly, 2007--2026.}
+\label{fig:percolation}
+\end{figure}
+
+\subsection{The Four-Sleeve Program}\label{sec:program}
+
+\citet{schwager1996technical} divides technical trading into trend-following tools for trending markets and oscillators for trading ranges, and identifies regime recognition as the practical difficulty; network topology supplies the classifier, with the giant-component transition of Section~\ref{sec:network} separating systemically coupled (trending) from fragmented (range-bound) states. The final program therefore stacks four sleeves: (1) the geometrically risk-scaled structural long of eq.~\eqref{eq:scaling}; (2) the topology-switched directional sleeve (trend ensemble when density $z>0$, carry plus oscillator otherwise); (3) the four-week oscillator; and (4) the fuel sleeve of Section~\ref{sec:fuel}. Their pairwise net-return correlations never exceed $|0.25|$: the four sleeves earn in different states of the world and fail in different states of the world, which is precisely what a significance-starved single-asset program needs.
+
+Table~\ref{tab:program} reports the results. The equal-weight program PF1 earns a net Sharpe ratio of 0.47 with a Newey--West $t$-statistic of 2.30---the only specification in this paper, and the only one we are aware of for a single-instrument euro duration overlay at weekly frequency, that clears conventional significance over this sample net of costs. Its maximum drawdown is 4.0\%, one-eighth of the passive long's, on weekly turnover of 0.12 duration units; at five-fold higher costs the Sharpe ratio is still 0.37. The fuel-and-topology-tilted PF3 is positive in every stress episode in the sample: $+2.4\%$ in calendar 2022, $+0.9\%$ through the March 2025 fiscal shock, $+0.8\%$ in the 2025--26 bear phase. Figure~\ref{fig:signals} maps the program's positions through time: the sustained shorts through 2021--2023 (initiated by fuel, extended by trend), the re-shorting in 2025--26, and the risk-scaled longs elsewhere. Figure~\ref{fig:program} shows the outcome: the programs compound quietly through two decades that break the passive long twice.
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{The four-sleeve program, 2007--2026.} Weekly, net of 1\,bp costs. Sleeves: LG = long $\times$ geometric scale; TS = topology-switched directional; REV = 4-week oscillator; FUEL = fuel sleeve. Programs: PF1 = equal weight; PF2 = 0.3/0.2/0.2/0.3; PF3 = 0.2/0.3/0.2/0.3. Episode columns are total returns.}
+\label{tab:program}
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & Sharpe & $t_{NW}$ & Max DD & Turn. & 2022 & Mar-25 & 25--26 \\
+\midrule
+Long-only        & 0.05 & 0.25 & $-32.1\%$ & --- & $-23.1\%$ & $-1.8\%$ & $-1.7\%$ \\
+\midrule
+LG (risk-scaled long) & 0.18 & 0.82 & $-18.5\%$ & 0.02 & $-9.0\%$ & $-1.8\%$ & $-1.7\%$ \\
+TS (topology-switched) & 0.20 & 0.86 & $-17.5\%$ & 0.15 & $+29.7\%$ & $+1.8\%$ & $+0.6\%$ \\
+REV (oscillator) & 0.28 & 1.27 & $-15.6\%$ & 0.35 & $-9.5\%$ & $+3.9\%$ & $+2.8\%$ \\
+FUEL             & 0.44 & 1.91 & $-7.3\%$ & 0.10 & $+8.7\%$ & $-0.3\%$ & $+1.2\%$ \\
+\midrule
+PF1 (equal weight) & \textbf{0.47} & \textbf{2.30} & $\mathbf{-4.0\%}$ & 0.12 & $+0.3\%$ & $+0.9\%$ & $+0.8\%$ \\
+PF2 (0.3/0.2/0.2/0.3) & 0.48 & 2.34 & $-4.2\%$ & 0.10 & $-0.4\%$ & $+0.5\%$ & $+0.6\%$ \\
+PF3 (0.2/0.3/0.2/0.3) & 0.46 & 2.21 & $-4.7\%$ & 0.11 & $+2.4\%$ & $+0.9\%$ & $+0.8\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/fig6_signals.pdf}
+\caption{\textbf{Where the program is long and short.} Top: FGBL price with program PF3's net duration position as background shading (blue = long, orange = short). Middle: the net position itself. Bottom: weighted sleeve contributions. Vertical bands mark the fuel sleeve's move short (July 17, 2020), the start of the 2022 hiking cycle, and the March 2025 fiscal shock. Weekly, 2007--2026.}
+\label{fig:signals}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/fig7_program.pdf}
+\caption{\textbf{Program performance.} Cumulative net returns (top) and drawdowns (bottom) of the passive long, the standalone fuel sleeve, and programs PF1 and PF3. Weekly, net of 1\,bp costs, 2007--2026.}
+\label{fig:program}
+\end{figure}
+
+
+\subsection{Breadth and a Percolation Brake: PF-5 and PF-5F}\label{sec:pf5}
+
+Two extensions complete the program. The first adds \emph{breadth}: a relative-value sleeve (RV) of seven volatility-neutral spread books---Schatz--Bund and Bobl--Bund on the German curve; Bund against Gilt, JGB, and Treasury futures; and Bund against BTP and OAT benchmarks. Each leg's weekly return is divided by its own lagged 52-week volatility so the two legs offset in rate-risk terms, and the spread is scaled to a 5\% annualized volatility target. The per-book signal is one half \emph{value} (fading the 26-week change of the cumulated spread, $z$-scored over 156 weeks: a spread that has just richened is sold) and one half \emph{carry} (the tanh of the 156-week $z$-score of the long-leg-minus-short-leg yield differential: the book prefers reversion trades in which the waiting time is paid for). By construction the sleeve holds essentially no net duration; it contributes returns, not direction. Standalone it earns a net Sharpe ratio of 0.76 with a $-2.4\%$ maximum drawdown, and its returns are nearly orthogonal to the four directional sleeves. The equal-weight five-sleeve program PF-5 earns a net Sharpe ratio of 0.66 ($t_{NW}=3.13$) at 1.7\% annualized volatility, with a maximum drawdown of $-2.8\%$ and $+4.4\%$ in calendar 2022. An honest failure belongs here: our pre-declared hypothesis that trend rules would transfer to the spread books was rejected (momentum on spreads adds nothing once value and carry are present), which is why the shipped signal contains neither.
+
+The second extension gives the percolation state of Section~\ref{sec:percolation} an operational role. Because topology prices risk but not direction, the supercritical state enters as a \emph{brake} rather than a vote: in weeks flagged as percolated ($\kappa>2$ and giant-component share above its expanding median, roughly 29\% of the sample), the structural long is scaled by $0.75$. This PF-5F variant leaves the Sharpe ratio unchanged at 0.66 ($t_{NW}=3.14$) while improving calendar-2022 performance to $+4.6\%$; results are insensitive to the brake size (25\% or 40\%) and to whether the brake is applied to the structural long alone or to all long signals. Two disclosures are in order. First, the brake was specified after the main results, as a design refinement prompted by the question of how the percolation warning should enter the live book; its parameter-insensitivity, rather than any optimized setting, is the basis for reporting it. Second, treating the fire state instead as a sixth additive \emph{directional} member---in either binary or graded form---reduces the program Sharpe ratio to between 0.45 and 0.57, exactly as the directional nulls of Section~\ref{sec:results} predict: topology belongs on the risk side.
+
+\subsection{Robustness}
+
+The conclusions are unchanged when the gravity radius is built from realized instead of implied volatilities (the two versions correlate 0.90; the realized version's univariate volatility-forecast $t$-statistic is 3.25); when the network threshold $\bar\rho$ is varied between 0.2 and 0.4 (density's volatility-forecast $t$-statistic ranges from 2.46 to 3.47); when the scaling floor in eq.~\eqref{eq:scaling} is varied between 0.25 and 0.5 (geo-scaled long Sharpe between 0.17 and 0.18); and when transaction costs are raised to 5\,bp (the geo-scaled long's Sharpe declines by less than 0.01 given its 0.02 weekly turnover). Directional nulls for the price-based state variables are robust to replacing $z$-scores with signs, ranks, or four-week changes. On the fuel side, the composite is robust to dropping any single component (the sleeve's Sharpe ratio remains between 0.3 and 0.5), and the program's significance survives 2\,bp and 5\,bp cost assumptions (PF2 Sharpe 0.45 and 0.37).
+
+\section{Conclusion}\label{sec:conclusion}
+
+A duration program is two decisions wearing one trade: how much risk to carry, and which way to lean. Our results assign each decision its own information set. The geometry of currency volatilities \citep{konstantinov2022geometry} and the topology of cross-asset correlation networks \citep{konstantinov2023networks, konstantinov2025unsupervised} price the first: the gravity radius forecasts Bund volatility as well as the VIX and better than the Bund's own history, and network density---read through the Erd\H{o}s--R\'enyi--Bollob\'as connectivity transition---classifies trending from range-bound regimes, but neither tells you which way rates will go. Non-price fuel variables price the second: macro surprises, commodity momentum, inflation-swap repricing, and money-market-implied policy expectations significantly predict Bund returns and turned the program short six quarters before the 2022 bear market. Stacked into four nearly orthogonal sleeves, these layers produce a weekly Bund program with a Sharpe ratio of 0.47 ($t=2.30$) and, once breadth is added through volatility-neutral relative-value books and the percolation state is wired in as a brake on the structural long, a five-sleeve program with a Sharpe ratio of 0.66 ($t=3.13$), a 2.8\% maximum drawdown, and positive performance through every stress episode---an outcome no single sleeve, and no single information set, achieves alone. The percolation metaphor that motivated the design carries its practical lesson: the density of the forest tells you how far a fire will spread; the dryness of the fuel tells you whether one is likely to start. Duration managers need instruments for both, and neither is found in the price of the instrument they trade. Extensions to a cross-section of bond futures, to intraday implementation, and to richer fuel sets (energy futures, wage trackers, issuance calendars) are natural next steps.
+
+\bibliography{refs}
+
+\end{document}
