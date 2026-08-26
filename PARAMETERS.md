@@ -127,3 +127,17 @@ die Canvas-Koordinaten (Einheitsquadrat bei 150 px Referenzbreite). Im Python-Pe
 (matplotlib-Markerfläche). Solche Anzeige-Konstanten sind bewusst NICHT in `params.py` —
 dort stehen ausschließlich Modellparameter; Darstellungskonstanten leben beim jeweiligen
 Chart und sind dort kommentiert.
+
+
+## Primärquellen & Beschaffung
+
+* **Konstantinov/Fabozzi (2022)** — Gravitationsradius: Springer, DOI 10.1007/s10614-021-10140-7
+  (Bibliothek/Abo). Die implementierte Formel ist elementargeometrisch selbst herleitbar
+  (Kosinussatz + Dreiecks-Schwerpunkt; Herleitung in paper/main.tex §3.1 und im Notebook §7) —
+  unsere Implementierung ist eine deklarierte Variante (eurobasiert, realisierte 63-Tage-Vols,
+  8 Kreuze/28 Paare) des dortigen Rezepts (dollarbasiert, implizite Vols).
+* **Barabási (2016), Network Science** — Perkolation/Molloy-Reed (Kap. „Network Robustness"):
+  vollständig frei unter networksciencebook.com. Originalquelle des κ-Kriteriums:
+  **Molloy/Reed (1995)**, Random Structures & Algorithms 6, 161–180 (in refs.bib ergänzt).
+* Freie Bezugswege aller übrigen Quellen: siehe Literatur-Download-Liste im Team-Laufwerk
+  (arXiv-Preprints, Autoren-Seiten, SSRN; Paywall-Titel via DOI über den Bibliothekszugang).
