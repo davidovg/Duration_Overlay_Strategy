@@ -28,7 +28,7 @@ Ausführungsverzögerung, nach Kosten. Methodik: `paper/main.tex` (Kern-Paper, m
 ├── deck/                   ← Präsentations-Builder (pptxgenjs, Node)
 ├── notebook/               ← Schritt-für-Schritt-Referenz (ausgeführtes Jupyter-Notebook)
 ├── data/                   ← Marktdaten (NICHT im Repo — siehe unten) + archiv/
-├── reference_output/       ← Referenz-Stand der Signale per 21.08.2026
+├── reference_output/       ← Referenz-Stand der Signale per 28.08.2026
 └── output/                 ← erzeugte Artefakte (gitignored)
 ```
 
@@ -61,8 +61,24 @@ node deck/build_deck_stiftung.js   # Präsentation (bei Bedarf)
 ```
 
 Aktueller Referenz-Stand (Freitagsschluss 21.08.2026): PF-5F = −0,105 → −2,1 Jahre
-(LG +0,57 · TS −1,00 · REV +0,23 · FUEL −0,33 · FIRE aus). Reproduzierbar über
+(LG +0,58 · TS −1,00 · REV +0,25 · FUEL −0,54 · FIRE aus). Reproduzierbar über
 `reference_output/recovery_signals.csv`.
+
+
+## Bedienoberfläche
+
+**Grafisch (Streamlit):**
+```bash
+streamlit run app.py
+```
+Seitenleiste: Dateien hochladen → „Dateien übernehmen". Reiter *Signal* → „Signal rechnen",
+Reiter *Wochenreport* → „Report erzeugen". Die App enthält keine eigene Modelllogik — sie ruft
+ausschließlich `src/signals.py`, `src/weekly_report.py`, `src/backtest.py` auf.
+
+**Ein Befehl (ohne Browser):**
+```bash
+python run_weekly.py --bbg pfad/zu/bbg_daily_v2.csv --fx pfad/zu/daily.csv
+```
 
 ## Wo was dokumentiert ist
 

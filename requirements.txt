@@ -10,3 +10,5 @@ ipykernel>=6.25
 # Daten-Downloader (nur auf den jeweiligen Terminals noetig):
 # blpapi  -> pip install blpapi --index-url https://blpapi.bloomberg.com/repository/releases/python/simple/
 # lseg-data (Refinitiv Workspace)
+# Bedienoberflaeche:
+streamlit>=1.30
