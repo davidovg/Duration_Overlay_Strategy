@@ -258,22 +258,25 @@ retw = np.log(wpx).diff()
 posl = S["NET"].clip(-1, 1).shift(1).reindex(retw.index)
 pnl = (posl * retw - posl.diff().abs() * 1 / 1e4).loc["2026-01-01":idx]
 
-if os.path.exists(f"{BASE}/data/BERP10.xlsx"):
-    bp = pd.read_excel(f"{BASE}/data/BERP10.xlsx", header=0)
-    bp.columns = ["Date", "Close"]
+# Benchmark-Quelle: 1) BERP10-Spalte im Wochenabzug (aktuell), 2) BERP10.xlsx, 3) Proxy.
+# BERP10 ist ein Total-Return-Index -> Excess Return vs. €STR (taeglich), Wochen summiert.
+bp = None
+if "BERP10 Index" in B.columns and B["BERP10 Index"].notna().sum() > 10:
+    bp = B["BERP10 Index"].dropna().astype(float).sort_index()
+elif os.path.exists(f"{BASE}/data/BERP10.xlsx"):
+    raw = pd.read_excel(f"{BASE}/data/BERP10.xlsx", header=0)
+    raw.columns = ["Date", "Close"]
     bp = (
-        bp.assign(Date=pd.to_datetime(bp["Date"]))
+        raw.assign(Date=pd.to_datetime(raw["Date"]))
         .set_index("Date")["Close"]
         .astype(float)
         .sort_index()
     )
+if bp is not None:
     estr = B["ESTRON Index"].reindex(bp.index).ffill()
     r_x = np.log(bp).diff() - estr / 100 / 252  # Excess Return vs. Euro-STR
     bench = r_x.resample("W-FRI").sum().loc["2026-01-01":idx]
     bname = "Benchmark BERP10 (Excess Return vs. €STR)"
-elif "BERP10 Index" in B.columns and B["BERP10 Index"].notna().sum() > 10:
-    bench = np.log(B["BERP10 Index"].dropna().resample("W-FRI").last()).diff().loc["2026-01-01":idx]
-    bname = "Benchmark BERP10"
 else:
     bench = retw.loc["2026-01-01":idx]
     bname = "Bund-Future long-only (Proxy; BERP10 folgt mit Datenlieferung)"
